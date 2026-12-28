@@ -1,0 +1,65 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{background:#edf3f3;color:#133343;font:17px/1.55 system-ui;margin:0;padding:6vh 4vw}
+main{margin:auto;max-width:660px}b{font:700 14px monospace;letter-spacing:2px;color:#007367}
+section{background:white;padding:clamp(16px,5vw,36px);border-radius:22px;box-shadow:0 12px 45px #13334310}
+h1{font-size:clamp(32px,6vw,48px);letter-spacing:-2px;margin:8px 0 20px}h2{margin:0 0 15px;overflow-wrap:anywhere}
+input,button,select{font:inherit;border:1px solid #b5caca;padding:10px;border-radius:10px;max-width:100%;background:white;color:inherit}
+button{background:#00695e;color:white;cursor:pointer;padding-inline:20px}button:hover{background:#13404c}
+p{overflow-wrap:anywhere}small{display:block;margin:18px 0;color:#42636d}input[type=range]{width:100%;accent-color:#007367}
+</style>
+<title>Base Drill</title><main><b>I1100 / INFORMATICS</b><h1>Base Drill</h1>
+<section><label>Practice <select id=mode><option>Mixed bases</option><option>5-bit unsigned</option><option>5-bit two’s complement</option></select></label>
+<small id=score></small><h2 id=question></h2>
+<form><input aria-label="Your answer" required maxlength=32 placeholder="Your answer" autocomplete=off> <button>Check</button></form>
+<p role=status></p><button id=next hidden>Next question →</button></section>
+<small id=hint></small></main>
+<script>
+const get = selector => document.querySelector(selector)
+const mode=get('#mode'), answer=get('input'), next=get('#next')
+let correct=0, attempts=0, expected, explanation
+const random=n=>Math.floor(Math.random()*n)
+const digits=(n,b)=>n.toString(b).toUpperCase()
+function ask(){
+  const type=mode.selectedIndex
+  const bases=[2,8,10,16]
+  const source=type?10:bases.splice(random(4),1)[0]
+  const target=type?2:bases[random(3)]
+  const n=type===2?random(48)-24:random(type?48:256)
+  const value=digits(n,source)
+  get('#question').textContent=value+' (base '+source+') → '+(type?'5 bits':'base '+target)
+  get('#hint').textContent=type?'Enter exactly five bits or type X if the value cannot fit.':'Use digits only, including A–F for hexadecimal. Leading zeros are accepted.'
+  const min=type===2?-16:0, max=type===2?15:31
+  expected=type&&(n<min||n>max)?'X':digits(n<0?n+32:n,target).padStart(type?5:1,'0')
+  if(type){
+    explanation='Allowed range is '+min+' to '+max+'. '
+    if(expected!=='X') explanation+=n<0?'Add 32 to get '+(32+n)+', then write it in binary.':'Convert to binary and pad on the left with zeros.'
+  }else{
+    const terms=[...value].map((d,i)=>parseInt(d,source)+' × '+source+'^'+(value.length-i-1))
+    explanation=terms.join(' + ')+' = '+n+' in decimal.'
+    if(target!==10){
+      let x=n, remainders=[]
+      do{remainders.push(digits(x%target,target));x=Math.floor(x/target)}while(x)
+      explanation+=' Divide repeatedly by '+target+'. Read the remainders ('+remainders.join(', ')+') backwards.'
+    }
+  }
+  answer.value='';answer.disabled=false;get('form button').disabled=false
+  get('[role=status]').textContent='';next.hidden=true;answer.focus()
+}
+function update(){get('#score').textContent=correct+' correct / '+attempts+' attempts'}
+get('form').onsubmit=e=>{
+  e.preventDefault()
+  if(answer.disabled)return
+  let value=answer.value.trim().toUpperCase()
+  if(!value)return
+  if(!mode.selectedIndex)value=value.replace(/^0+(?=.)/,'')
+  const ok=value===expected
+  attempts++;if(ok)correct++
+  update()
+  get('[role=status]').textContent=(ok?'Correct! ':'Answer is '+expected+'. ')+explanation
+  answer.disabled=true;get('form button').disabled=true;next.hidden=false;next.focus()
+}
+next.onclick=ask
+mode.onchange=()=>{attempts=correct=0;update();ask()}
+update();ask()
+</script></html>
